@@ -1,0 +1,33 @@
+services:
+  floci-gcp:
+    image: floci/floci-gcp:latest
+    ports:
+      - "4588:4588"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      FLOCI_GCP_HOSTNAME: floci-gcp       # 
+      FLOCI_GCP_BASE_URL: http://floci-gcp:4588
+      FLOCI_GCP_SERVICES_DOCKER_NETWORK: my_project_default   # 
+    networks:
+      my_project_default:
+        aliases:
+          - localhost.floci.io
+          - container.localhost.floci.io
+
+  my-app:
+    build: .
+    environment:
+      PUBSUB_EMULATOR_HOST: floci-gcp:4588
+      FIRESTORE_EMULATOR_HOST: floci-gcp:4588
+      DATASTORE_EMULATOR_HOST: floci-gcp:4588
+      STORAGE_EMULATOR_HOST: http://floci-gcp:4588
+      SECRET_MANAGER_EMULATOR_HOST: floci-gcp:4588
+    networks:
+      - my_project_default
+    depends_on:
+      - floci-gcp
+
+networks:
+  my_project_default:
+    name: my_project_default
