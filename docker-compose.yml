@@ -1,33 +1,71 @@
 services:
+  floci-aws:
+    image: floci/floci:latest
+    restart: unless-stopped
+    ports:
+      - "4566:4566"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data:/app/data
+    networks:
+      - floci-net
+    environment:
+      FLOCI_SERVICES_UI_ENABLED: "false"
+      FLOCI_STORAGE_MODE: persistent
+      FLOCI_HOSTNAME: floci-aws
+      FLOCI_SERVICES_EKS_ENABLED: "true"
+      FLOCI_SERVICES_SECRETSMANAGER_ENABLED: "true"
+      FLOCI_SERVICES_LAMBDA_ENABLED: "true"
+      FLOCI_SERVICES_ECR_ENABLED: "true"
+      FLOCI_SERVICES_S3_ENABLED: "true"
+      FLOCI_SERVICES_EKS_PROVIDER: k3s
+      FLOCI_SERVICES_ROUTE53_ENABLED: "true"
+      FLOCI_SERVICES_ELBV2_ENABLED: "true"
+      FLOCI_SERVICES_SES_ENABLED: "true"
+      FLOCI_SERVICES_ACM_ENABLED: "true"
+      FLOCI_SERVICES_APIGATEWAY_ENABLED: "true"
+      FLOCI_SERVICES_APIGATEWAYV2_ENABLED: "true"
+      FLOCI_SERVICES_IAM_ENABLED: "true"
+      FLOCI_SERVICES_EVENTBRIDGE_ENABLED: "true"
+      FLOCI_SERVICES_DOCKER_NETWORK: floci-net
+  floci-ui:
+    image: floci/floci-ui:latest
+    restart: unless-stopped
+    ports:
+      - "4500:4500"
+    environment:
+      FLOCI_ENDPOINT: http://floci-aws:4566
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      FLOCI_GCP_ENDPOINT: http://floci-gcp:4588
+      FLOCI_GCP_PROJECT: floci-local
+    depends_on:
+      - floci-gcp
+      - floci-aws
+    networks:
+      - floci-net  
   floci-gcp:
     image: floci/floci-gcp:latest
+    restart: unless-stopped
     ports:
       - "4588:4588"
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/run/docker.sock:/var/run/docker.sock      
+      - floci-gcp-data:/app/data  
     environment:
-      FLOCI_GCP_HOSTNAME: floci-gcp       # 
+      FLOCI_GCP_HOSTNAME: floci-gcp
       FLOCI_GCP_BASE_URL: http://floci-gcp:4588
-      FLOCI_GCP_SERVICES_DOCKER_NETWORK: my_project_default   # 
+      FLOCI_GCP_STORAGE_MODE: hybrid
+      FLOCI_GCP_STORAGE_PERSISTENT_PATH: /app/data
+      FLOCI_GCP_SERVICES_GKE_DOCKER_NETWORK: floci-net
+      FLOCI_GCP_SERVICES_DOCKER_NETWORK: floci-net
     networks:
-      my_project_default:
-        aliases:
-          - localhost.floci.io
-          - container.localhost.floci.io
+      - floci-net
 
-  my-app:
-    build: .
-    environment:
-      PUBSUB_EMULATOR_HOST: floci-gcp:4588
-      FIRESTORE_EMULATOR_HOST: floci-gcp:4588
-      DATASTORE_EMULATOR_HOST: floci-gcp:4588
-      STORAGE_EMULATOR_HOST: http://floci-gcp:4588
-      SECRET_MANAGER_EMULATOR_HOST: floci-gcp:4588
-    networks:
-      - my_project_default
-    depends_on:
-      - floci-gcp
+volumes:
+  floci-gcp-data:
 
 networks:
-  my_project_default:
-    name: my_project_default
+  floci-net:
+    name: floci-net
