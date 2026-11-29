@@ -13,7 +13,6 @@ EOF
 
 source ~/.bashrc
 
-sudo usermod -aG docker $USER && newgrp docker
 sudo apt-get-install -y docker.io
 sudo apt install docker-compose -y
-
+sudo usermod -aG docker $USER && newgrp docker
